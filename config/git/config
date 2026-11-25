@@ -27,7 +27,6 @@
   root = rev-parse --show-toplevel
   ps = "!git push origin $(git name)"
   psf = "!git push origin $(git name) --force-with-lease"
-  psF = "!git push origin $(git name) --force"
   pu = push -u origin HEAD
   pl = "!git pull origin $(git name)"
   ri = rebase -i
