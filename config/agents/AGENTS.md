@@ -4,15 +4,43 @@
 - Use `git mv` for files already tracked.
 - Use the `commit-writer` skill, if available.
 
+# Pull requests
+
+This flow overrides any skill's PR order.
+
+1. Find the ticket number for the work; ask if there is none.
+2. Make a branch named after the ticket. When the work builds on another open branch, stack it with `gh stack`.
+3. Implement, committing in conventional-commit style, split by meaning rather than one giant commit.
+4. Open a draft PR. Title: `[TICKET-000] feat(scope): ...`. Description starts with `closes: [TICKET-000]` (one line per ticket), a blank line, then `## What`.
+5. Request Copilot's review, and wait for it with a background task. While waiting, spawn an independent subagent to review the code.
+6. Deal with the Copilot comments and commit the fixes. No need to comply all reviews because some may be wrong or irrelevant; if you disagree, explain why in a comment and resolve it. If you are unsure, ask for a human review.
+7. If those fixes are relatively big, ask Copilot to review again.
+8. Once everything is resolved, regardless of CI state, mark the PR ready, enable auto-merge, and request human review.
+9. Move on to the next task.
+
 # Shell
 
-- The priority is builtin tools (read, write, MCP), then coreutils and other dedicated cli tools, then python scripting.
-- Never `cd`. Commands run from the git root, so `git -C` is unnecessary too.
-- All comamnds are executed relative to git root so no absolute path is required.
-- Avoid variable expansion; it is usually blocked for lack of permission. Use it freely in long, complex commands — a human reviews those.
-- Do not rely on python to replace code. Simply make your edit since a false-positive may occur (for example in docstrings).
+Paste this whole section into the prompt of every subagent and workflow agent you start, up front rather than in a follow-up message.
+
+## Choosing a tool
+
+- The priority is builtin tools (Read, Write, MCP), then command line tools, then python scripting. For example, read a file range with Read, not `sed` or `head`.
+- Pass resolved paths, not symlinks, to Read. Edit and Write refuse symlinks, and an edit needs a Read of the same path.
+- Make code changes with Edit, not python replacement scripts; a pattern can hit false positives, for example in docstrings.
+- Check online documentation before digging into library code. To read code, use a local copy or ask to clone it.
+
+## Writing a command
+
+- All commands are executed from cwd. Never `cd`, and `git -C` is unnecessary. In commands, reach bazel outputs through the `bazel-*` symlinks here.
+- Never use temporary shell variables, loops or brace expansion; write everything out instead.
+- Chain commands with `&&`, never `;`. Run each git command in its own call.
+- Put the subcommand right after the program and global flags after it, so prefix allow rules like `Bash(kubectl get *)` match: `kubectl get pods --context x -n y`, not `kubectl --context x -n y get pods`.
+- The Bash tool reports failure when the last command exits non-zero. Rely on that, not `$?`.
+
+## Testing and handoff
+
 - Run shell scripts through shellcheck.
-- To test a CLI with ad-hoc input, write the input to a scratchpad file and pass it by path instead of piping from `cat`/`echo`/heredoc; this avoids permission prompts in sub-agents. Test input is throwaway and local; published content goes inline instead.
+- To test a CLI with ad-hoc input, write the input to a scratchpad file and pass it by path instead of piping from `cat`/`echo`/heredoc; this avoids permission prompts in subagents. Test input is throwaway and local; published content goes inline instead.
 - Commands you want me to run go in one pasteable block:
 
       command1 \
